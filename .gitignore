@@ -1,0 +1,5 @@
+CLAUDE.md
+*/**/node_modules
+*/**/supergraph.graphql
+*/**/events.db
+dump.rdb

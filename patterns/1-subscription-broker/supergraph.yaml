@@ -1,0 +1,7 @@
+federation_version: =2.14.0
+
+subgraphs:
+  chat:
+    routing_url: http://localhost:4001/graphql
+    schema:
+      file: ./subgraph/src/schema.graphql

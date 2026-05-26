@@ -1,0 +1,36 @@
+# Apollo Router configuration for Subscription Broker pattern
+#
+# Key settings:
+# - subscription.mode.callback: Enables HTTP callback protocol
+# - public_url: URL the subgraph uses to POST callbacks TO the router
+# - heartbeat_interval: How often subgraph should send heartbeats
+
+supergraph:
+  listen: 0.0.0.0:4000
+  introspection: true
+
+# CORS configuration for the demo frontend.
+# Update origins if you need other browser apps to access the router.
+cors:
+  policies:
+    - origins:
+      - http://localhost:3000
+
+subscription:
+  enabled: true
+  mode:
+    callback:
+      # The router's public URL (must include the path)
+      public_url: http://localhost:4000/callback
+      # The IP address and port the router listens on for callbacks
+      listen: 0.0.0.0:4000
+      # The path of the router's callback endpoint
+      path: /callback
+      # Heartbeat interval (default: 5s)
+      heartbeat_interval: 5s
+      # Subgraphs that use the HTTP callback protocol
+      subgraphs:
+        - chat
+
+include_subgraph_errors:
+  all: true

@@ -1,0 +1,32 @@
+extend schema
+  @link(url: "https://specs.apollo.dev/federation/v2.14", import: ["@key"])
+
+type Query {
+  """
+  Get recent messages in a room
+  """
+  messages(roomId: ID!, limit: Int = 50): [Message!]!
+}
+
+type Mutation {
+  """
+  Send a message to a room
+  """
+  sendMessage(roomId: ID!, content: String!, author: String!): Message!
+}
+
+type Subscription {
+  """
+  Subscribe to new messages in a room.
+  The router will provide callback information via extensions.
+  """
+  messageReceived(roomId: ID!): Message
+}
+
+type Message @key(fields: "id") {
+  id: ID!
+  roomId: ID!
+  content: String!
+  author: String!
+  timestamp: String!
+}

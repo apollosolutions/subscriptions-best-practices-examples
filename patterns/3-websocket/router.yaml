@@ -1,0 +1,33 @@
+# Apollo Router configuration for WebSocket Passthrough pattern
+#
+# Key settings:
+# - subscription.mode.passthrough: Router connects to subgraph via WebSocket
+# - path: WebSocket endpoint path on the subgraph
+# - protocol: graphql_ws (default) - matches the graphql-ws library
+#
+# Note: Client connections to the router still use multipart HTTP.
+# WebSocket is only used between router and subgraph.
+
+supergraph:
+  listen: 0.0.0.0:4000
+  introspection: true
+
+# CORS configuration for the demo frontend.
+cors:
+  policies:
+    - origins:
+      - http://localhost:3000
+
+subscription:
+  enabled: true
+  mode:
+    passthrough:
+      all:
+        path: /graphql
+      subgraphs:
+        chat:
+          path: /graphql
+          # protocol: graphql_ws is the default, matches graphql-ws library
+
+include_subgraph_errors:
+  all: true
