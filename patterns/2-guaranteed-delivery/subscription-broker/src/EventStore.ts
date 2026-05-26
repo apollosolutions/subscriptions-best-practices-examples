@@ -40,29 +40,6 @@ export class EventStore {
   }
 
   /**
-   * Store an event and return it with its assigned cursor.
-   */
-  store(message: ChatMessage): ChatMessage & { cursor: string } {
-    const insertEvent = this.db.prepare(`
-      INSERT INTO events (id, room_id, content, author, timestamp)
-      VALUES (?, ?, ?, ?, ?)
-    `);
-
-    const result = insertEvent.run(
-      message.id,
-      message.roomId,
-      message.content,
-      message.author,
-      message.timestamp
-    );
-
-    const cursor = String(result.lastInsertRowid);
-    console.log(`[event-store] Stored event ${message.id} with cursor ${cursor}`);
-
-    return { ...message, cursor };
-  }
-
-  /**
    * Get events for a room after a specific cursor.
    * Used for backfilling missed events on reconnection.
    */

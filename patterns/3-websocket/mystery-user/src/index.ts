@@ -183,17 +183,14 @@ async function main(): Promise<void> {
 }
 
 // Graceful shutdown
-process.on('SIGINT', () => {
+const shutdown = () => {
   console.log('\nShutting down Mystery User Service...');
   redis.quit();
   process.exit(0);
-});
+};
 
-process.on('SIGTERM', () => {
-  console.log('\nShutting down Mystery User Service...');
-  redis.quit();
-  process.exit(0);
-});
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
 
 main().catch((err) => {
   console.error('Failed to start Mystery User Service:', err);

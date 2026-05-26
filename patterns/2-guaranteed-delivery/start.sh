@@ -114,9 +114,9 @@ else
 fi
 sleep 3
 
-# Start frontend
+# Start frontend (local copy with cursor support)
 echo -e "${GREEN}Starting frontend on :3000${NC}"
-cd "$DIR/../../frontend" && npm run dev &
+cd "$DIR/frontend" && npm run dev &
 
 echo ""
 echo "=========================================="

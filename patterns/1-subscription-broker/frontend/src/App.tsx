@@ -1,11 +1,11 @@
 import { useEffect, useState, useRef } from 'react'
 import { gql, useSubscription, useMutation } from '@apollo/client'
 
+// Pattern 1: Subscription Broker (HTTP callbacks)
 const MESSAGE_SUBSCRIPTION = gql`
-  subscription MessageReceived($roomId: ID!, $after: ID) {
-    messageReceived(roomId: $roomId, after: $after) {
+  subscription MessageReceived($roomId: ID!) {
+    messageReceived(roomId: $roomId) {
       id
-      cursor
       content
       author
       timestamp
@@ -23,45 +23,38 @@ const SEND_MESSAGE = gql`
 
 interface Message {
   id: string
-  cursor: string
   content: string
   author: string
   timestamp: string
 }
 
 function App() {
-  // Check for existing room with cursor, otherwise generate new room ID
+  // Generate a random room ID on first load
   const [roomId] = useState(() => {
     const existingRoom = localStorage.getItem('currentRoom')
-    if (existingRoom && localStorage.getItem(`cursor:${existingRoom}`)) {
+    if (existingRoom) {
       return existingRoom
     }
-    return String(Math.floor(Math.random() * 10000))
+    const newRoom = String(Math.floor(Math.random() * 10000))
+    localStorage.setItem('currentRoom', newRoom)
+    return newRoom
   })
-
-  // Read cursor from localStorage ONCE on mount (for reconnection)
-  const [initialCursor] = useState(() => localStorage.getItem(`cursor:${roomId}`))
 
   const [messages, setMessages] = useState<Message[]>([])
   const [inputValue, setInputValue] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   const { loading, error, restart } = useSubscription(MESSAGE_SUBSCRIPTION, {
-    variables: { roomId, after: initialCursor },
+    variables: { roomId },
     onData: ({ data }) => {
       if (data.data?.messageReceived) {
         const message = data.data.messageReceived
         setMessages(prev => [...prev, message])
-        // Store cursor and room for reconnection (will be used on next page load)
-        localStorage.setItem(`cursor:${roomId}`, message.cursor)
-        localStorage.setItem('currentRoom', roomId)
       }
     },
   })
 
-  // Auto-retry on error after 3 seconds.
-  // restart() disconnects and reconnects the subscription with the same variables.
-  // With Pattern 2, missed messages will be backfilled using the stored cursor.
+  // Auto-retry on error after 3 seconds
   useEffect(() => {
     if (error) {
       const timer = setTimeout(() => {
@@ -99,7 +92,7 @@ function App() {
   return (
     <div className="container">
       <header>
-        <h1>Subscription Demo</h1>
+        <h1>Pattern 1: Subscription Broker</h1>
         <div className="room-info">
           <span>Room ID:</span>
           <code>{roomId}</code>

@@ -11,22 +11,22 @@ export const greetings = [
 ];
 
 export const conversations = [
-  "Did you know GraphQL subscriptions can survive server restarts with HTTP callbacks?",
+  "WebSockets make real-time subscriptions feel so natural!",
   "I've been testing this chat app all day. The subscriptions are rock solid!",
   "What brings you here today?",
   "This is pretty cool, right? Real-time messages!",
   "I wonder how many messages per second this can handle...",
-  "Have you tried disconnecting and reconnecting? The subscription should resume!",
+  "The graphql-ws library makes WebSocket subscriptions super easy.",
   "The weather is nice today. Perfect for some GraphQL hacking.",
   "I heard Apollo Router handles all the heavy lifting for subscriptions.",
   "Did you see that? The message came through instantly!",
   "Testing, testing... 1, 2, 3!",
-  "I love how simple the HTTP callback protocol is.",
-  "Subscriptions are like magic, but with more HTTP POST requests.",
-  "Fun fact: heartbeats keep our connection alive!",
+  "WebSocket passthrough mode is the simplest subscription setup.",
+  "Subscriptions are like magic, powered by persistent connections!",
+  "Fun fact: the router handles WebSocket pings automatically!",
   "What's your favorite GraphQL feature?",
   "I'm definitely not a bot. I'm a very real mystery user.",
-  "Redis Streams are pretty neat for guaranteed delivery.",
+  "Redis Pub/Sub is great for fanning out messages to subscribers.",
   "Have you checked out the different subscription patterns yet?",
   "This chat is powered by Apollo Federation. Cool, huh?",
 ];

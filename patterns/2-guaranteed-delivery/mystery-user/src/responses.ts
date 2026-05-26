@@ -26,7 +26,7 @@ export const conversations = [
   "Fun fact: heartbeats keep our connection alive!",
   "What's your favorite GraphQL feature?",
   "I'm definitely not a bot. I'm a very real mystery user.",
-  "Redis Streams are pretty neat for guaranteed delivery.",
+  "SQLite cursors make guaranteed delivery so much easier!",
   "Have you checked out the different subscription patterns yet?",
   "This chat is powered by Apollo Federation. Cool, huh?",
 ];

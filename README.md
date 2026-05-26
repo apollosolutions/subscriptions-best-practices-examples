@@ -1,6 +1,6 @@
 # GraphQL Subscription Best Practices Examples
 
-Production-ready examples demonstrating GraphQL subscription patterns using the Apollo Router's HTTP callback protocol.
+Production-ready examples demonstrating GraphQL subscription patterns using Apollo Router.
 
 ## Quick Start
 
@@ -9,18 +9,19 @@ Production-ready examples demonstrating GraphQL subscription patterns using the 
 - **Node.js** v20+
 - **Redis** (`brew install redis` on macOS)
 - **Apollo Router** ([download](https://www.apollographql.com/docs/router/quickstart))
+- **Rover CLI** ([install](https://www.apollographql.com/docs/rover/getting-started))
 
 ### Setup
 
 ```bash
-# Install all dependencies
-./setup.sh
-
 # Start Redis
 redis-server &
 
-# Pick a pattern and run it
-cd patterns/1-separated-heartbeat
+# Pick a pattern
+cd patterns/1-subscription-broker
+
+# Install dependencies and run
+./setup.sh
 ./start.sh
 ```
 
@@ -28,10 +29,9 @@ cd patterns/1-separated-heartbeat
 
 | Pattern | Use Case | Complexity |
 |---------|----------|------------|
-| [1. Separated Heartbeat](./patterns/1-separated-heartbeat/) | Simple PubSub, low-moderate scale | Low |
-| [2. Subscription Broker](./patterns/2-subscription-broker/) | High scale, complex PubSub | Medium |
-| [3. Guaranteed Delivery](./patterns/3-guaranteed-delivery/) | Zero message loss, cursor resumption | High |
-| [4. WebSocket](./patterns/4-websocket/) | Best-effort (documented limitations) | Low |
+| [1. Subscription Broker](./patterns/1-subscription-broker/) | Broker-based architecture with HTTP callbacks | Medium |
+| [2. Guaranteed Delivery](./patterns/2-guaranteed-delivery/) | Zero message loss, cursor-based backfill | High |
+| [3. WebSocket](./patterns/3-websocket/) | Standard WebSocket passthrough | Low |
 
 Each pattern is **self-contained** with its own README, start script, and router configuration.
 
@@ -47,7 +47,7 @@ React + Apollo Client demonstrating:
 - HTTP multipart subscriptions
 - Connection state tracking
 - Automatic reconnection
-- Cursor-based resumption (Pattern 3)
+- Cursor-based resumption (Pattern 2)
 
 ## Architecture
 
@@ -63,21 +63,34 @@ Client ↔ Router is **always** multipart HTTP. The callback vs WebSocket choice
 
 | Heartbeat | Direction | Mode | Who sends it |
 |-----------|-----------|------|--------------|
-| Callback heartbeat | Subgraph → Router | HTTP Callback | Your code (Patterns 1-3) |
-| WebSocket ping | Router ↔ Subgraph | WebSocket | Router (Pattern 4) |
+| Callback heartbeat | Subgraph → Router | HTTP Callback | Your code (Patterns 1-2) |
+| WebSocket ping | Router ↔ Subgraph | WebSocket | Router (Pattern 3) |
 
 ## Project Structure
 
 ```
-├── setup.sh                    # Install all dependencies
 ├── shared/                     # Utility code
-├── mystery-user/               # Simulated chat partner
-├── frontend/                   # React + Apollo Client
 └── patterns/
-    ├── 1-separated-heartbeat/
-    ├── 2-subscription-broker/
-    ├── 3-guaranteed-delivery/
-    └── 4-websocket/
+    ├── 1-subscription-broker/  # Each pattern is self-contained
+    │   ├── subgraph/           # GraphQL subgraph
+    │   ├── subscription-broker/# Broker service (handles callbacks)
+    │   ├── mystery-user/       # Simulated chat partner
+    │   ├── frontend/           # React + Apollo Client
+    │   ├── setup.sh            # Install dependencies
+    │   └── start.sh            # Run all services
+    ├── 2-guaranteed-delivery/
+    │   ├── subgraph/
+    │   ├── subscription-broker/
+    │   ├── mystery-user/
+    │   ├── frontend/
+    │   ├── setup.sh
+    │   └── start.sh
+    └── 3-websocket/
+        ├── subgraph/
+        ├── mystery-user/
+        ├── frontend/
+        ├── setup.sh
+        └── start.sh
 ```
 
 ## Learn More

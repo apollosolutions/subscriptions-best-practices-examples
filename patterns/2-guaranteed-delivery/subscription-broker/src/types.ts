@@ -3,6 +3,7 @@
  */
 export interface ChatMessage {
   id: string;
+  cursor: string;
   roomId: string;
   content: string;
   author: string;

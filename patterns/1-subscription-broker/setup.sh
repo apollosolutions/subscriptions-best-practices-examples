@@ -14,5 +14,8 @@ echo "Installing subscription broker..."
 echo "Installing mystery user..."
 (cd "$DIR/mystery-user" && npm install)
 
+echo "Installing frontend..."
+(cd "$DIR/frontend" && npm install)
+
 echo ""
 echo "Done! Run ./start.sh to start the pattern."
