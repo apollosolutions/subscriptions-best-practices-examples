@@ -95,5 +95,5 @@ Client ↔ Router is **always** multipart HTTP. The callback vs WebSocket choice
 
 ## Learn More
 
-- [ARCHITECTURE.md](./ARCHITECTURE.md) - Detailed design
 - [HTTP Callback Protocol Docs](https://www.apollographql.com/docs/router/executing-operations/subscription-callback-protocol)
+- Each pattern's README contains detailed architecture, configuration, and production considerations
