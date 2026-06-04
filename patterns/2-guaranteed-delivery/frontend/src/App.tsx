@@ -40,15 +40,19 @@ function App() {
     return String(Math.floor(Math.random() * 10000))
   })
 
-  // Read cursor from localStorage ONCE on mount (for reconnection)
-  const [initialCursor] = useState(() => localStorage.getItem(`cursor:${roomId}`))
+  // Cursor for resuming subscription (read from localStorage on mount)
+  const [cursor, setCursor] = useState(() => localStorage.getItem(`cursor:${roomId}`))
 
   const [messages, setMessages] = useState<Message[]>([])
   const [inputValue, setInputValue] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   const { loading, error, restart } = useSubscription(MESSAGE_SUBSCRIPTION, {
-    variables: { roomId, after: initialCursor },
+    variables: {
+      roomId,
+      // Only pass cursor if resuming from a previous session
+      ...(cursor && { after: cursor }),
+    },
     onData: ({ data }) => {
       if (data.data?.messageReceived) {
         const message = data.data.messageReceived
