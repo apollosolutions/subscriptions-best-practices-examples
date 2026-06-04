@@ -10,6 +10,7 @@ import { dirname, join } from 'path';
 import { fileURLToPath } from 'url';
 import { gql } from 'graphql-tag';
 import { createResolvers } from './resolvers.js';
+import { EventStore } from './EventStore.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const typeDefs = gql(readFileSync(join(__dirname, 'schema.graphql'), 'utf-8'));
@@ -39,7 +40,8 @@ async function main() {
   `);
   console.log(`[subgraph] SQLite event store: ${SQLITE_PATH}`);
 
-  const resolvers = createResolvers({ redis, database });
+  const eventStore = new EventStore(database);
+  const resolvers = createResolvers({ redis, eventStore });
   const schema = buildSubgraphSchema([{ typeDefs, resolvers }]);
 
   const server = new ApolloServer({ schema });

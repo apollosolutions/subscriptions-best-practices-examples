@@ -1,10 +1,9 @@
 import type { Redis } from 'ioredis';
-import type Database from 'better-sqlite3';
-import type { ChatMessage } from './types.js';
+import type { EventStore } from './EventStore.js';
 
 interface ResolverDependencies {
   redis: Redis;
-  database: Database.Database;
+  eventStore: EventStore;
 }
 
 /**
@@ -13,18 +12,11 @@ interface ResolverDependencies {
  * Note: Subscription resolvers are NOT called by Apollo Server over HTTP.
  * Subscription registration is handled in index.ts when we detect a subscription request.
  */
-export function createResolvers({ redis, database }: ResolverDependencies) {
-  // Prepare the insert statement for event persistence
-  const insertEvent = database.prepare(`
-    INSERT INTO events (id, room_id, content, author, timestamp)
-    VALUES (?, ?, ?, ?, ?)
-  `);
-
+export function createResolvers({ redis, eventStore }: ResolverDependencies) {
   return {
     Query: {
-      messages: async (_: unknown, { roomId, limit }: { roomId: string; limit: number }) => {
-        console.log('[subgraph] messages query called, roomId:', roomId);
-        return [];
+      messages: (_: unknown, { roomId, limit }: { roomId: string; limit: number }) => {
+        return eventStore.getRecentMessages(roomId, limit);
       },
     },
 
@@ -33,26 +25,13 @@ export function createResolvers({ redis, database }: ResolverDependencies) {
         _: unknown,
         { roomId, content, author }: { roomId: string; content: string; author: string }
       ) => {
-        console.log('[subgraph] sendMessage mutation called:', { roomId, author });
-
-        const message: ChatMessage & { cursor: string } = {
+        const message = eventStore.insertMessage({
           id: crypto.randomUUID(),
-          cursor: '', // Will be set by SQLite
           roomId,
           content,
           author,
           timestamp: new Date().toISOString(),
-        };
-
-        // Persist to SQLite first - this assigns the cursor
-        const result = insertEvent.run(
-          message.id,
-          message.roomId,
-          message.content,
-          message.author,
-          message.timestamp
-        );
-        message.cursor = String(result.lastInsertRowid);
+        });
 
         // Publish to Redis - the broker will pick this up and deliver to subscribers
         await redis.publish(`room:${roomId}:messages`, JSON.stringify(message));

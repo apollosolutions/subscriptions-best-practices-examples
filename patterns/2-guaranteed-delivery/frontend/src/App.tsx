@@ -1,5 +1,5 @@
 import { useEffect, useState, useRef } from 'react'
-import { gql, useSubscription, useMutation } from '@apollo/client'
+import { gql, useQuery, useSubscription, useMutation } from '@apollo/client'
 
 // Pattern 2: Guaranteed Delivery (cursor-based backfill)
 const MESSAGE_SUBSCRIPTION = gql`
@@ -22,6 +22,18 @@ const SEND_MESSAGE = gql`
   }
 `
 
+const MESSAGES_QUERY = gql`
+  query Messages($roomId: ID!, $limit: Int) {
+    messages(roomId: $roomId, limit: $limit) {
+      id
+      cursor
+      content
+      author
+      timestamp
+    }
+  }
+`
+
 interface Message {
   id: string
   cursor: string
@@ -40,14 +52,36 @@ function App() {
     return String(Math.floor(Math.random() * 10000))
   })
 
-  // Cursor for resuming subscription (read from localStorage on mount)
-  const [cursor, setCursor] = useState(() => localStorage.getItem(`cursor:${roomId}`))
+  // Ref tracks latest cursor (updated on each message).
+  // Tracking using a ref instead of a state variable within the subscription response ensures we don't
+  // get stuck in a loop where we try to resubscribe (cursor used in subscription, value of cursor 
+  // updates within onData hook, attempts to resubscribe)
+  const cursorRef = useRef(localStorage.getItem(`cursor:${roomId}`))
+  const [cursor, setCursor] = useState(() => cursorRef.current)
 
   const [messages, setMessages] = useState<Message[]>([])
   const [inputValue, setInputValue] = useState('')
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
-  const { loading, error, restart } = useSubscription(MESSAGE_SUBSCRIPTION, {
+  // Load the 50 most recent messages, older messages will not be reflected in the feed on the UI
+  const { data: messageData, loading: messageLoading } = useQuery(MESSAGES_QUERY, {
+    variables: { roomId, limit: 50 },
+  })
+
+  // Initialize messages and cursor from query result
+  useEffect(() => {
+    if (messageData?.messages?.length) {
+      setMessages(messageData.messages)
+      // Update cursor to latest message for subscription
+      const lastMessage = messageData.messages[messageData.messages.length - 1]
+      cursorRef.current = lastMessage.cursor
+      setCursor(lastMessage.cursor)
+      localStorage.setItem(`cursor:${roomId}`, lastMessage.cursor)
+      localStorage.setItem('currentRoom', roomId)
+    }
+  }, [messageData, roomId])
+
+  const { loading: subscriptionLoading, error, restart } = useSubscription(MESSAGE_SUBSCRIPTION, {
     variables: {
       roomId,
       // Only pass cursor if resuming from a previous session
@@ -56,8 +90,12 @@ function App() {
     onData: ({ data }) => {
       if (data.data?.messageReceived) {
         const message = data.data.messageReceived
-        setMessages(prev => [...prev, message])
-        // Store cursor and room for reconnection (will be used on next page load)
+        // Dedupe: skip if already in messages
+        setMessages(prev =>
+          prev.some(m => m.id === message.id) ? prev : [...prev, message]
+        )
+        // Update ref and localStorage for reconnect
+        cursorRef.current = message.cursor
         localStorage.setItem(`cursor:${roomId}`, message.cursor)
         localStorage.setItem('currentRoom', roomId)
       }
@@ -65,12 +103,12 @@ function App() {
   })
 
   // Auto-retry on error after 3 seconds.
-  // restart() disconnects and reconnects the subscription with the same variables.
-  // With Pattern 2, missed messages will be backfilled using the stored cursor.
+  // Update cursor state from ref, then restart with fresh cursor.
   useEffect(() => {
     if (error) {
       const timer = setTimeout(() => {
         console.log('Attempting to reconnect subscription...')
+        setCursor(cursorRef.current)
         restart()
       }, 3000)
       return () => clearTimeout(timer)
@@ -110,14 +148,14 @@ function App() {
           <code>{roomId}</code>
         </div>
         <div className="connection-status">
-          {loading && <span className="connecting">Connecting...</span>}
+          {(messageLoading || subscriptionLoading) && <span className="connecting">Connecting...</span>}
           {error && <span className="error">Error: {error.message}</span>}
-          {!loading && !error && <span className="connected">Connected</span>}
+          {!messageLoading && !subscriptionLoading && !error && <span className="connected">Connected</span>}
         </div>
       </header>
 
       <main className="messages">
-        {messages.length === 0 && !loading && (
+        {messages.length === 0 && !messageLoading && !subscriptionLoading && (
           <div className="empty">
             Mystery User will respond every 5-15 seconds.
             <br />
